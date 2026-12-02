@@ -1,93 +1,93 @@
-Le script présent dans le micro-controlleur (ESP32/ESP8266) sert globalement à "transformer" cette carte en une station de mesure connectée.
+Le script présent dans le microcontrôleur (ESP32/ESP8266) sert globalement à « transformer » cette carte en une station de mesure connectée.
 
-Comment cela fonctione concrètement : 
+Comment cela fonctionne concrètement :
 
-- La carte récupère les informations du capteur BMP280, il calcule la température en °C ainsi que le pression atmosphérique puis envoie ces données sous form de données au format JSON via le câble USB.
+- La carte récupère les informations du capteur BMP280, calcule la température en °C ainsi que la pression atmosphérique, puis envoie ces données sous forme de données au format JSON via le câble USB.
 
-  1. ARCHITECTURE DU SYSTEME :
+  1. ARCHITECTURE DU SYSTÈME :
 
-CAPTEUR BMP280 -> Communication entre le capteur et la carte par BUS I²C.
-CARTE ESP32/8266 -> Récupération des mesures de température et pression par un programme MicroPython. 
-USB/Série -> Envoi des données de mesure au PC en format JSON.
+CAPTEUR BMP280 -> Communication entre le capteur et la carte par BUS I²C.  
+CARTE ESP32/8266 -> Récupération des mesures de température et de pression par un programme MicroPython.  
+USB/Série -> Envoi des données de mesure au PC au format JSON.  
 PC -> Réception et exploitation des mesures.
 
 Termes importants à retenir :
 
-I²C : 
+I²C :
 
-  2. BIBLIOTHEQUES UTILISÉES :
+  2. BIBLIOTHÈQUES UTILISÉES :
 
-Au tout début du programme on trouve beaucoup de lignes avec le terme "import", celui-ci sert uniquement à importer des bibliothèques, contenant des fonctions spécifiiques propres à chaques bibliothèques :
+Au tout début du programme, on trouve beaucoup de lignes avec le terme « import ». Celui-ci sert uniquement à importer des bibliothèques contenant des fonctions spécifiques propres à chaque bibliothèque :
 
-import sys
-import time
-import json
-import struct
+import sys  
+import time  
+import json  
+import struct  
 from machine import Pin, SoftI2C
 
-Ainsi, chaques blibliothèque possède un rôle bien précis :
+Ainsi, chaque bibliothèque possède un rôle bien précis :
 
-La bibliothèque "sys" sert à identifier le type de carte utilisé, dans notre cas : ESP32 ou ESP8266.
-La bibliothèque "time" sert à principalement à appliquer des pauses à un moment voulu.
-La bibliothèque "json" sert à transformer les données de mesures du capteur en données json.
-La bibliothèque "struct" sert à lire et interpréter les données binaires du capteur.
-La bibliothèque "machine" sert à controller les broches GPIO et la communication I²C.
+La bibliothèque « sys » sert à identifier le type de carte utilisé, dans notre cas : ESP32 ou ESP8266.  
+La bibliothèque « time » sert principalement à appliquer des pauses à un moment voulu.  
+La bibliothèque « json » sert à transformer les données de mesure du capteur en données JSON.  
+La bibliothèque « struct » sert à lire et interpréter les données binaires du capteur.  
+La bibliothèque « machine » sert à contrôler les broches GPIO et la communication I²C.
 
-Ce qu'il faut retenir c'est que toute ces bibliothèques servent à importer des fonctions utilisables antérieurement afin de permettre à la carte (ESP32/ESP8266) de communiquer avec le matériel présent (Capteur BMP280), de gérer le temps entre chaque actions et de préparer les données à transmettre en les formatant (JSON).
+Ce qu'il faut retenir, c'est que toutes ces bibliothèques servent à importer des fonctions utilisables ultérieurement afin de permettre à la carte (ESP32/ESP8266) de communiquer avec le matériel présent (capteur BMP280), de gérer le temps entre chaque action et de préparer les données à transmettre en les formatant (JSON).
 
-  3. CONFIGURATION DES BROCHES : 
+  3. CONFIGURATION DES BROCHES :
 
-Le programme commence par détérminer quelle carte est utilisée par l'utilisateur : 
+Le programme commence par déterminer quelle carte est utilisée par l'utilisateur :
 
-if sys.platform == "esp32":
-    SCL, SDA = 23, 22
-else:
+if sys.platform == "esp32":  
+    SCL, SDA = 23, 22  
+else:  
     SCL, SDA = 5, 4
 
-Donc si la carte utilisée est un ESP32 on choisi telle broche, sinon la seule déduction est l'esp8266.
+Donc, si la carte utilisée est un ESP32, on choisit telles broches, sinon, la seule déduction est que c'est un ESP8266.
 
-Il faut également préciser le rôle de chaques broches :
+Il faut également préciser le rôle de chaque broche :
 
-SCL permet de transmettre un signal d'horloge qui synchronise les échanges.
-SCA transporte les données entre le capteur et la carte.
+SCL permet de transmettre un signal d'horloge qui synchronise les échanges.  
+SDA transporte les données entre le capteur et la carte.
 
 Ensuite : L2 = Pin(2, Pin.OUT)
 
-Cette ligne configure la broche GPIO2 en sortie, elle sert à contrôler la LED présente sur la carte ESP elle même, le programme fera ensuite clignoter cette LED lorsque le programme sera en cours sur la carte.
+Cette ligne configure la broche GPIO2 en sortie. Elle sert à contrôler la LED présente sur la carte ESP elle-même. Le programme fera ensuite clignoter cette LED lorsque le programme sera en cours d'exécution sur la carte.
 
-  4. PARAMÉTRAGE DU CAPTEUR : 
+  4. PARAMÉTRAGE DU CAPTEUR :
 
-NUM_CAPTEUR = 1
-NOM_CAPTEUR = "Capteur BMP280"
+NUM_CAPTEUR = 1  
+NOM_CAPTEUR = "Capteur BMP280"  
 INTERVALLE = 5
 
-Ces variables définissent les informations principales : 
+Ces variables définissent les informations principales :
 
-NUM_CAPTEUR est le numéro permettant d'identifier le capteur.
-NOM_CPATEUR est le nom du capteur.
-INTERVALLE est le délai entre deux envois de mesures, ici c'est 5 secondes.
+NUM_CAPTEUR est le numéro permettant d'identifier le capteur.  
+NOM_CAPTEUR est le nom du capteur.  
+INTERVALLE est le délai entre deux envois de mesures, ici de 5 secondes.
 
   5. LA CLASSE BMP280 :
 
-C'est la partie la plus importante du code. 
+C'est la partie la plus importante du code.
 
 class BMP280:
 
-Définition d'une classe permettant de regrouper plusieurs fonctions qui concernent un même élément.
-Dans ce cas, celle-ci regroupe toute les opérations nécessaires pour communiquer avec le capteur BMP280.
-Elle contient principalement 3 fonctions : 
+Définition d'une classe permettant de regrouper plusieurs fonctions qui concernent un même élément.  
+Dans ce cas, celle-ci regroupe toutes les opérations nécessaires pour communiquer avec le capteur BMP280.  
+Elle contient principalement 3 fonctions :
 
 A. INITIALISATION DU CAPTEUR :
 
 def __init__(self, i2c, addr):
 
-Cette fonction est exécutée lorsque que le programme crée un objet BMP280
+Cette fonction est exécutée lorsque le programme crée un objet BMP280.
 
-Elle reçoit deux informations : 
-  -i2c qui est la communication I²C utilisée
-  -addr qui est l'adresse du capteur sur le bus I²C 
+Elle reçoit deux informations :
+  - i2c qui est la communication I²C utilisée.
+  - addr qui est l'adresse du capteur sur le bus I²C.
 
-Ensuite, le programme vérifie l'indentifiant du composant : 
+Ensuite, le programme vérifie l'identifiant du composant :
 
 puce = self.lire_reg(0xD0, 1)[0]
 
@@ -96,41 +96,41 @@ Il lit le registre 0xD0 du capteur pour récupérer son identifiant électroniqu
 if puce not in (0x56, 0x57, 0x58, 0x60):
     raise OSError("puce inconnue : " + hex(puce))
 
-Cette vérification permet de s'assurer que le composant détecté correspond à un capteur reconnu.
-Ensuite, il récupère les coefficients de calibration : 
+Cette vérification permet de s'assurer que le composant détecté correspond à un capteur reconnu.  
+Ensuite, il récupère les coefficients de calibration :
 
 self.T1, self.T2, self.T3, ...
 
-Ces coefficients sont enregistrés dans la mémoire du capteur par le fabricant.
-Ils sont indispensables pour corriger les mesures brutes et obtenir des valeurs physiques fiables.
-Puis enfin, le capteur est configuré : 
+Ces coefficients sont enregistrés dans la mémoire du capteur par le fabricant.  
+Ils sont indispensables pour corriger les mesures brutes et obtenir des valeurs physiques fiables.  
+Puis, enfin, le capteur est configuré :
 
-self.i2c.writeto_mem(addr, 0xF5, bytes([0xA0]))
+self.i2c.writeto_mem(addr, 0xF5, bytes([0xA0]))  
 self.i2c.writeto_mem(addr, 0xF4, bytes([0x57]))
 
-Ces instructions écrivent dans les registres de configuration du BMP280.
+Ces instructions écrivent dans les registres de configuration du BMP280.  
 Elles définissent notamment le fonctionnement du capteur, son suréchantillonnage et son mode de mesure.
 
 B. LECTURE DES REGISTRES :
 
-def lire_reg(self, reg, n):
+def lire_reg(self, reg, n):  
     return self.i2c.readfrom_mem(self.addr, reg, n)
 
 Cette fonction permet de récupérer des informations dans la mémoire interne du capteur.
 
-Concrètement : 
-reg indique le registre à lire.
+Concrètement :  
+reg indique le registre à lire.  
 n indique le nombre d'octets à récupérer.
 
-Par exemple : 
+Par exemple :
 
 self.lire_reg(0xD0, 1)
 
 Cela signifie : lire un octet à partir du registre 0xD0.
 
-C'est cette fonction qui permet au programme de récupérer les identifiants, les coeficienrs de calibration et les mesures.
+C'est cette fonction qui permet au programme de récupérer les identifiants, les coefficients de calibration et les mesures.
 
-C. CALCUL DE LA TEMPÉRATURE ET DE LA PRESSION : 
+C. CALCUL DE LA TEMPÉRATURE ET DE LA PRESSION :
 
 def lire(self):
 
@@ -138,40 +138,40 @@ Cette fonction récupère les mesures brutes du capteur.
 
 d = self.lire_reg(0xF7, 6)
 
-Elle récupère 6 octets au total : 
--Les 3 premiers correspondent à la pression.
+Elle récupère 6 octets au total :  
+-Les 3 premiers correspondent à la pression.  
 -Les 3 derniers correspondent à la température.
 
-Ces valeurs sont ensuite reconstruites : 
+Ces valeurs sont ensuite reconstruites :
 
-adc_p = (d[0] << 12) | (d[1] << 4) | (d[2] >> 4)
+adc_p = (d[0] << 12) | (d[1] << 4) | (d[2] >> 4)  
 adc_t = (d[3] << 12) | (d[4] << 4) | (d[5] >> 4)
 
-Usage : 
+Usage :
 
-Le capteur transmet  ses mesures sous forme de données binaires. Le programme doit assembler les différets octets afin d'obtenir les valeurs numériques brutes.
+Le capteur transmet ses mesures sous forme de données binaires. Le programme doit assembler les différents octets afin d'obtenir les valeurs numériques brutes.  
 Ensuite, il applique les formules de compensation fournies par le fabricant.
 
-Pour la température : 
+Pour la température :
 
 temperature = t_fine / 5120.0
 
-Pour la pression : 
+Pour la pression :
 
 p = p + (var1 + var2 + self.P7) / 16.0
 
-Ces calculs utilisent les coefficients de calibration pour corriger les valeurs brutes.
-Pour au final avoir : 
+Ces calculs utilisent les coefficients de calibration pour corriger les valeurs brutes.  
+Pour, au final, avoir :
 
 return temperature, p / 100
 
-Qui retourne deux valeurs : 
--La température en °C.
+Qui retourne deux valeurs :
+-La température en °C.  
 -La pression en hPa.
 
-Important : le capteur ne founit pas directement une température et une pression prêtes à utiliser. Le programme doit interprêter les données brutes et applqier des calculs de compensation.
+Important : le capteur ne fournit pas directement une température et une pression prêtes à être utilisées. Le programme doit interpréter les données brutes et appliquer des calculs de compensation.
 
-6. LA DETECTION AUTOMATIQUE DU CAPTEUR : 
+6. LA DÉTECTION AUTOMATIQUE DU CAPTEUR :
 
 def trouver_capteur(i2c):
 
@@ -179,80 +179,80 @@ Cette fonction recherche automatiquement le BMP280 sur le bus I²C.
 
 adresses = i2c.scan()
 
-Elle demande à la carte de rechercher les appareils connectés.
-Ensuite : 
+Elle demande à la carte de rechercher les appareils connectés.  
+Ensuite :
 
-for addr in (0x76, 0x77):
-    if addr in adresses:
+for addr in (0x76, 0x77):  
+    if addr in adresses:  
         return BMP280(i2c, addr)
 
-Le programme vérifie les deux adresse I²C généralement utilisées par les BMP280 : 
+Le programme vérifie les deux adresses I²C généralement utilisées par les BMP280 :
 
-Ox76
+0x76  
 0x77
 
 Si l'une d'elles est trouvée, il initialise le capteur à cette adresse.
 
-Sinon : 
+Sinon :
 
 raise OSError("BMP280 introuvable...")
 
-Il déclenche une erreur indiquant que le capteur n'a pas été détecté.
+Il déclenche une erreur indiquant que le capteur n'a pas été détecté.  
 Fonctionnalité importante : le programme n'a pas besoin de connaître à l'avance l'adresse I²C exacte du capteur.
 
-7. LA COMMUNICATION I²C : 
+7. LA COMMUNICATION I²C :
 
 i2c = SoftI2C(scl=Pin(SCL), sda=Pin(SDA), freq=100000)
 
 Cette instruction initialise la communication I²C.
-  
-Les paramètres sont : 
-scl : broche d'horloge.
-sda : broche de données.
-freq=100000 : fréquence de communication de 100kHz.
 
-SoftI2C signifie de la commnunication I²C est gérée logiciellement par la carte, plutôt que par un contrôleur I²C matériel dédié.
+Les paramètres sont :  
+scl : broche d'horloge.  
+sda : broche de données.  
+freq=100000 : fréquence de communication de 100 kHz.
 
-8. LA BOUCLE PRINCIPALE, FONCTIONNEMENT PERMANENT : 
+SoftI2C signifie que la communication I²C est gérée logiciellement par la carte, plutôt que par un contrôleur I²C matériel dédié.
+
+8. LA BOUCLE PRINCIPALE, FONCTIONNEMENT PERMANENT :
 
 C'est cette partie qui fait fonctionner le système en continu.
 
 while True:
 
-Cette boucle signifie que le programme recommence indéfiniment jusqu'à ce que la carte soit arrêtée ou redémarée.
+Cette boucle signifie que le programme recommence indéfiniment jusqu'à ce que la carte soit arrêtée ou redémarrée.
 
-A. FAIRE CLIGNOTER LA LED : 
+A. FAIRE CLIGNOTER LA LED :
 
-L2.value(0)
+L2.value(0)  
+time.sleep(0.5)  
+L2.value(1)  
 time.sleep(0.5)
-L2.value(1)
-time.sleep(0.5)
 
-La LED change d'état toute les 0,5 secondes.
+La LED change d'état toutes les 0,5 secondes.
 
 Cela permet de visualiser que le programme est bien actif.
 
-B. DETECTER LE CAPTEUR : 
+B. DÉTECTER LE CAPTEUR :
 
-if capteur is None:
-    capteur = trouver_capteur(i2c)
+if capteur is None:  
+    capteur = trouver_capteur(i2c)  
     time.sleep(1)
 
-Au démarrage, capteur vaut None, ce qui signifie qu'aucun capteur n'a encore été initialisé.
-Le programme lance alors la recherche du BMP280.
+Au démarrage, capteur vaut None, ce qui signifie qu'aucun capteur n'a encore été initialisé.  
+Le programme lance alors la recherche du BMP280.  
 S'il est trouvé, il est initialisé et le programme attend une seconde avant de poursuivre.
 
-C. RECUPERER LES MESURES : 
+C. RÉCUPÉRER LES MESURES :
 
 temperature, pression = capteur.lire()
 
 Cette instruction appelle la fonction lire() de la classe BMP280.
 
-Elle récupère les deux valeurs calculées : 
-Température.
-Pression atmosphèrique.
+Elle récupère les deux valeurs calculées :  
+Température.  
+Pression atmosphérique.
 
-D. TRANSFORMER LES MESURES EN JSON 
+D. TRANSFORMER LES MESURES EN JSON
 
 print(json.dumps({
     "num_Capteur": NUM_CAPTEUR,
@@ -264,11 +264,11 @@ print(json.dumps({
     ]
 }))
 
-C'est une fonctionnalité essentielle du programme.
-Il transforme les mesures en un format JSON.
+C'est une fonctionnalité essentielle du programme.  
+Il transforme les mesures en un format JSON.  
 Le JSON est un format de données qui permet à différents programmes de s'échanger des informations facilement.
 
-Exemple de résultat possible : 
+Exemple de résultat possible :
 
 {
   "num_Capteur": 1,
@@ -288,43 +288,43 @@ Exemple de résultat possible :
   ]
 }
 
-E. GESTION DES ERREURS : 
+E. GESTION DES ERREURS :
 
-except Exception as e:
-    print("Erreur capteur :", e)
+except Exception as e:  
+    print("Erreur capteur :", e)  
     capteur = None
 
-Si une erreur survient, par exemple si le capteur est débranché ou ne répond plus : 
+Si une erreur survient, par exemple si le capteur est débranché ou ne répond plus :
 1. Le programme affiche un message d'erreur.
-2. Il remet Capteur à None.
- 3. Il essaierai de détecter et d'initialiser à nouveau le capteur au prochain passage dans la boucle.
+2. Il remet capteur à None.
+3. Il essaiera de détecter et d'initialiser à nouveau le capteur au prochain passage dans la boucle.
 
 Cela permet au programme de tenter de récupérer automatiquement après un problème.
 
-F. ATTENDRE AVANT LA PROCHAINE MESURE : 
+F. ATTENDRE AVANT LA PROCHAINE MESURE :
 
 time.sleep(INTERVALLE)
 
-Le programme attend 5 secondes avant de recommencer.
+Le programme attend 5 secondes avant de recommencer.  
 Cela évite de transmettre des mesures en permanence et permet de définir une fréquence de mise à jour.
 
-9. LES FONCTIONNALITES CLES 
+9. LES FONCTIONNALITÉS CLÉS
 
-éléments importants à retenir du programme : 
+Éléments importants à retenir du programme :
 
-1. Détection automatique.
+1. Détection automatique.  
 Recherche du capteur BMP280 sur les adresses I²C 0x76 et 0x77.
-2. Communication I²C.
-Echange de données entre le capteur et la carte ESP.
-3. Acquisition des données.
+2. Communication I²C.  
+Échange de données entre le capteur et la carte ESP.
+3. Acquisition des données.  
 Lecture des valeurs brutes de température et de pression.
-4. Compensation des mesures.
-Utilisation des coefficients pour calculer des valuers physiques correctes.
-5. Formatage JSON.
+4. Compensation des mesures.  
+Utilisation des coefficients pour calculer des valeurs physiques correctes.
+5. Formatage JSON.  
 Organisation des mesures avec leur nom, leur valeur, leur unité et le numéro du capteur.
-6. Transmission USB Série.
+6. Transmission USB Série.  
 Envoi des données à l'ordinateur avec print().
-7. Fonctionnement Continu.
-Nouvelle des mesures toutes les 5 secondes.
-8. Gestion des erreurs.
+7. Fonctionnement continu.  
+Nouvelles mesures toutes les 5 secondes.
+8. Gestion des erreurs.  
 Nouvelle tentative de détection en cas de problème.
