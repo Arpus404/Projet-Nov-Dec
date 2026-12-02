@@ -313,10 +313,18 @@ Cela évite de transmettre des mesures en permanence et permet de définir une f
 éléments importants à retenir du programme : 
 
 1. Détection automatique.
+Recherche du capteur BMP280 sur les adresses I²C 0x76 et 0x77.
 2. Communication I²C.
+Echange de données entre le capteur et la carte ESP.
 3. Acquisition des données.
+Lecture des valeurs brutes de température et de pression.
 4. Compensation des mesures.
+Utilisation des coefficients pour calculer des valuers physiques correctes.
 5. Formatage JSON.
+Organisation des mesures avec leur nom, leur valeur, leur unité et le numéro du capteur.
 6. Transmission USB Série.
+Envoi des données à l'ordinateur avec print().
 7. Fonctionnement Continu.
+Nouvelle des mesures toutes les 5 secondes.
 8. Gestion des erreurs.
+Nouvelle tentative de détection en cas de problème.
