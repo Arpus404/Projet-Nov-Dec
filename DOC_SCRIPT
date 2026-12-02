@@ -288,6 +288,35 @@ Exemple de résultat possible :
   ]
 }
 
+E. GESTION DES ERREURS : 
 
+except Exception as e:
+    print("Erreur capteur :", e)
+    capteur = None
 
+Si une erreur survient, par exemple si le capteur est débranché ou ne répond plus : 
+1. Le programme affiche un message d'erreur.
+2. Il remet Capteur à None.
+ 3. Il essaierai de détecter et d'initialiser à nouveau le capteur au prochain passage dans la boucle.
 
+Cela permet au programme de tenter de récupérer automatiquement après un problème.
+
+F. ATTENDRE AVANT LA PROCHAINE MESURE : 
+
+time.sleep(INTERVALLE)
+
+Le programme attend 5 secondes avant de recommencer.
+Cela évite de transmettre des mesures en permanence et permet de définir une fréquence de mise à jour.
+
+9. LES FONCTIONNALITES CLES 
+
+éléments importants à retenir du programme : 
+
+1. Détection automatique.
+2. Communication I²C.
+3. Acquisition des données.
+4. Compensation des mesures.
+5. Formatage JSON.
+6. Transmission USB Série.
+7. Fonctionnement Continu.
+8. Gestion des erreurs.
