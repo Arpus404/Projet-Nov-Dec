@@ -1,1 +1,9 @@
 Le script présent dans le micro-controlleur (ESP32/ESP8266) sert globalement à "transformer" cette carte en une station de mesure connectée.
+
+Comment cela fonctione concrètement : 
+
+- La carte récupère les informations du capteur BMP280, il calcule la température en °C ainsi que le pression atmosphérique puis envoie ces données sous form de données au format JSON via le câble USB.
+
+1. ARCHITECTURE DU SYSTEME :
+
+CAPTEUR BMP280 -> 
