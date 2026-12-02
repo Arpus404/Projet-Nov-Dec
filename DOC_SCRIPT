@@ -4,6 +4,70 @@ Comment cela fonctione concrètement :
 
 - La carte récupère les informations du capteur BMP280, il calcule la température en °C ainsi que le pression atmosphérique puis envoie ces données sous form de données au format JSON via le câble USB.
 
-1. ARCHITECTURE DU SYSTEME :
+  1. ARCHITECTURE DU SYSTEME :
 
-CAPTEUR BMP280 -> 
+CAPTEUR BMP280 -> Communication entre le capteur et la carte par BUS I²C.
+CARTE ESP32/8266 -> Récupération des mesures de température et pression par un programme MicroPython. 
+USB/Série -> Envoi des données de mesure au PC en format JSON.
+PC -> Réception et exploitation des mesures.
+
+Termes importants à retenir :
+
+I²C : 
+
+  2. BIBLIOTHEQUES UTILISÉES :
+
+Au tout début du programme on trouve beaucoup de lignes avec le terme "import", celui-ci sert uniquement à importer des bibliothèques, contenant des fonctions spécifiiques propres à chaques bibliothèques :
+
+import sys
+import time
+import json
+import struct
+from machine import Pin, SoftI2C
+
+Ainsi, chaques blibliothèque possède un rôle bien précis :
+
+La bibliothèque "sys" sert à identifier le type de carte utilisé, dans notre cas : ESP32 ou ESP8266.
+La bibliothèque "time" sert à principalement à appliquer des pauses à un moment voulu.
+La bibliothèque "json" sert à transformer les données de mesures du capteur en données json.
+La bibliothèque "struct" sert à lire et interpréter les données binaires du capteur.
+La bibliothèque "machine" sert à controller les broches GPIO et la communication I²C.
+
+Ce qu'il faut retenir c'est que toute ces bibliothèques servent à importer des fonctions utilisables antérieurement afin de permettre à la carte (ESP32/ESP8266) de communiquer avec le matériel présent (Capteur BMP280), de gérer le temps entre chaque actions et de préparer les données à transmettre en les formatant (JSON).
+
+  3. CONFIGURATION DES BROCHES : 
+
+Le programme commence par détérminer quelle carte est utilisée par l'utilisateur : 
+
+if sys.platform == "esp32":
+    SCL, SDA = 23, 22
+else:
+    SCL, SDA = 5, 4
+
+Donc si la carte utilisée est un ESP32 on choisi telle broche, sinon la seule déduction est l'esp8266.
+
+Il faut également préciser le rôle de chaques broches :
+
+SCL permet de transmettre un signal d'horloge qui synchronise les échanges.
+SCA transporte les données entre le capteur et la carte.
+
+Ensuite : L2 = Pin(2, Pin.OUT)
+
+Cette ligne configure la broche GPIO2 en sortie, elle sert à contrôler la LED présente sur la carte ESP elle même, le programme fera ensuite clignoter cette LED lorsque le programme sera en cours sur la carte.
+
+  4. PARAMÉTRAGE DU CAPTEUR : 
+
+NUM_CAPTEUR = 1
+NOM_CAPTEUR = "Capteur BMP280"
+INTERVALLE = 5
+
+Ces variables définissent les informations principales : 
+
+NUM_CAPTEUR est le numéro permettant d'identifier le capteur.
+NOM_CPATEUR est le nom du capteur.
+INTERVALLE est le délai entre deux envois de mesures, ici c'est 5 secondes.
+
+  5. LA CLASSE BMP280 
+
+
+
