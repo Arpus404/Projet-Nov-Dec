@@ -1,4 +1,4 @@
-BUILDER PC USER
+BUILDER
 ________________
 
 1)faire page interface connexion 
@@ -8,10 +8,3 @@ ________________
 5)faire en sorte que quand on se connecte sur la page de connexion sa envoie les information au port serial et de l'autre coté un autre builder fera la lisaison en prenant les information serial et en regardant avec db express si la connexion est autorisé ou non et cela renvoiera sur le serial 
 6) faire page pour les capteur et lié avec lesdonné recus de la database
 7) faire page base de donné avec un tableau pour voir la base de donné en bref et pouvoir faire des requetes sql via a page 
-
-
-
-
-
-BUILDER PC SERVER
-_________________
