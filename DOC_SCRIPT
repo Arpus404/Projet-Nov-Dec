@@ -67,7 +67,86 @@ NUM_CAPTEUR est le numéro permettant d'identifier le capteur.
 NOM_CPATEUR est le nom du capteur.
 INTERVALLE est le délai entre deux envois de mesures, ici c'est 5 secondes.
 
-  5. LA CLASSE BMP280 
+  5. LA CLASSE BMP280 :
+
+C'est la partie la plus importante du code. 
+
+class BMP280:
+
+Définition d'une classe permettant de regrouper plusieurs fonctions qui concernent un même élément.
+Dans ce cas, celle-ci regroupe toute les opérations nécessaires pour communiquer avec le capteur BMP280.
+Elle contient principalement 3 fonctions : 
+
+A. INITIALISATION DU CAPTEUR :
+
+def __init__(self, i2c, addr):
+
+Cette fonction est exécutée lorsque que le programme crée un objet BMP280
+
+Elle reçoit deux informations : 
+  -i2c qui est la communication I²C utilisée
+  -addr qui est l'adresse du capteur sur le bus I²C 
+
+Ensuite, le programme vérifie l'indentifiant du composant : 
+
+puce = self.lire_reg(0xD0, 1)[0]
+
+Il lit le registre 0xD0 du capteur pour récupérer son identifiant électronique.
+
+if puce not in (0x56, 0x57, 0x58, 0x60):
+    raise OSError("puce inconnue : " + hex(puce))
+
+Cette vérification permet de s'assurer que le composant détecté correspond à un capteur reconnu.
+Ensuite, il récupère les coefficients de calibration : 
+
+self.T1, self.T2, self.T3, ...
+
+Ces coefficients sont enregistrés dans la mémoire du capteur par le fabricant.
+Ils sont indispensables pour corriger les mesures brutes et obtenir des valeurs physiques fiables.
+Puis enfin, le capteur est configuré : 
+
+self.i2c.writeto_mem(addr, 0xF5, bytes([0xA0]))
+self.i2c.writeto_mem(addr, 0xF4, bytes([0x57]))
+
+Ces instructions écrivent dans les registres de configuration du BMP280.
+Elles définissent notamment le fonctionnement du capteur, son suréchantillonnage et son mode de mesure.
+
+B. LECTURE DES REGISTRES :
+
+def lire_reg(self, reg, n):
+    return self.i2c.readfrom_mem(self.addr, reg, n)
+
+Cette fonction permet de récupérer des informations dans la mémoire interne du capteur.
+
+Concrètement : 
+reg indique le registre à lire.
+n indique le nombre d'octets à récupérer.
+
+Par exemple : 
+
+self.lire_reg(0xD0, 1)
+
+Cela signifie : lire un octet à partir du registre 0xD0.
+
+C'est cette fonction qui permet au programme de récupérer les identifiants, les coeficienrs de calibration et les mesures.
+
+C. CALCUL DE LA TEMPÉRATURE ET DE LA PRESSION : 
+
+def lire(self):
+
+Cette fonction récupère les mesures brutes du capteur.
+
+d = self.lire_reg(0xF7, 6)
+
+Elle récupère 6 octets au total : 
+-Les 3 premiers correspondent à la pression.
+-Les 3 derniers correspondent à la température.
+
+Ces valeurs sont ensuite reconstruites : 
+
+adc_p = (d[0] << 12) | (d[1] << 4) | (d[2] >> 4)
+adc_t = (d[3] << 12) | (d[4] << 4) | (d[5] >> 4)
+
 
 
 
