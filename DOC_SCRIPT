@@ -147,6 +147,11 @@ Ces valeurs sont ensuite reconstruites :
 adc_p = (d[0] << 12) | (d[1] << 4) | (d[2] >> 4)
 adc_t = (d[3] << 12) | (d[4] << 4) | (d[5] >> 4)
 
+Usage : 
+
+Le capteur transmet  ses mesures sous forme de données binaires. Le programme doit assembler les différets octets afin d'obtenir les valeurs numériques brutes.
+Ensuite, il applique les formules de compensation fournies par le fabricant Bosch 
+
 
 
 
