@@ -1,4 +1,4 @@
-Le script présent dans le micro-controlleur (ESP32/ESP8266) sert globalement à "transformer" cette carte en une station de mesure connectée.
+♫Le script présent dans le micro-controlleur (ESP32/ESP8266) sert globalement à "transformer" cette carte en une station de mesure connectée.
 
 Comment cela fonctione concrètement : 
 
@@ -150,7 +150,143 @@ adc_t = (d[3] << 12) | (d[4] << 4) | (d[5] >> 4)
 Usage : 
 
 Le capteur transmet  ses mesures sous forme de données binaires. Le programme doit assembler les différets octets afin d'obtenir les valeurs numériques brutes.
-Ensuite, il applique les formules de compensation fournies par le fabricant Bosch 
+Ensuite, il applique les formules de compensation fournies par le fabricant.
+
+Pour la température : 
+
+temperature = t_fine / 5120.0
+
+Pour la pression : 
+
+p = p + (var1 + var2 + self.P7) / 16.0
+
+Ces calculs utilisent les coefficients de calibration pour corriger les valeurs brutes.
+Pour au final avoir : 
+
+return temperature, p / 100
+
+Qui retourne deux valeurs : 
+-La température en °C.
+-La pression en hPa.
+
+Important : le capteur ne founit pas directement une température et une pression prêtes à utiliser. Le programme doit interprêter les données brutes et applqier des calculs de compensation.
+
+6. LA DETECTION AUTOMATIQUE DU CAPTEUR : 
+
+def trouver_capteur(i2c):
+
+Cette fonction recherche automatiquement le BMP280 sur le bus I²C.
+
+adresses = i2c.scan()
+
+Elle demande à la carte de rechercher les appareils connectés.
+Ensuite : 
+
+for addr in (0x76, 0x77):
+    if addr in adresses:
+        return BMP280(i2c, addr)
+
+Le programme vérifie les deux adresse I²C généralement utilisées par les BMP280 : 
+
+Ox76
+0x77
+
+Si l'une d'elles est trouvée, il initialise le capteur à cette adresse.
+
+Sinon : 
+
+raise OSError("BMP280 introuvable...")
+
+Il déclenche une erreur indiquant que le capteur n'a pas été détecté.
+Fonctionnalité importante : le programme n'a pas besoin de connaître à l'avance l'adresse I²C exacte du capteur.
+
+7. LA COMMUNICATION I²C : 
+
+i2c = SoftI2C(scl=Pin(SCL), sda=Pin(SDA), freq=100000)
+
+Cette instruction initialise la communication I²C.
+  
+Les paramètres sont : 
+scl : broche d'horloge.
+sda : broche de données.
+freq=100000 : fréquence de communication de 100kHz.
+
+SoftI2C signifie de la commnunication I²C est gérée logiciellement par la carte, plutôt que par un contrôleur I²C matériel dédié.
+
+8. LA BOUCLE PRINCIPALE, FONCTIONNEMENT PERMANENT : 
+
+C'est cette partie qui fait fonctionner le système en continu.
+
+while True:
+
+Cette boucle signifie que le programme recommence indéfiniment jusqu'à ce que la carte soit arrêtée ou redémarée.
+
+A. FAIRE CLIGNOTER LA LED : 
+
+L2.value(0)
+time.sleep(0.5)
+L2.value(1)
+time.sleep(0.5)
+
+La LED change d'état toute les 0,5 secondes.
+
+Cela permet de visualiser que le programme est bien actif.
+
+B. DETECTER LE CAPTEUR : 
+
+if capteur is None:
+    capteur = trouver_capteur(i2c)
+    time.sleep(1)
+
+Au démarrage, capteur vaut None, ce qui signifie qu'aucun capteur n'a encore été initialisé.
+Le programme lance alors la recherche du BMP280.
+S'il est trouvé, il est initialisé et le programme attend une seconde avant de poursuivre.
+
+C. RECUPERER LES MESURES : 
+
+temperature, pression = capteur.lire()
+
+Cette instruction appelle la fonction lire() de la classe BMP280.
+
+Elle récupère les deux valeurs calculées : 
+Température.
+Pression atmosphèrique.
+
+D. TRANSFORMER LES MESURES EN JSON 
+
+print(json.dumps({
+    "num_Capteur": NUM_CAPTEUR,
+    "nom_Capteur": NOM_CAPTEUR,
+    "gpio": SDA,
+    "mesures": [
+        {"lib_Mesure": "Temperature", "val_Mesure": round(temperature, 2), "unite_Mesurandes": "°C"},
+        {"lib_Mesure": "Pression", "val_Mesure": round(pression, 2), "unite_Mesurandes": "hPa"}
+    ]
+}))
+
+C'est une fonctionnalité essentielle du programme.
+Il transforme les mesures en un format JSON.
+Le JSON est un format de données qui permet à différents programmes de s'échanger des informations facilement.
+
+Exemple de résultat possible : 
+
+{
+  "num_Capteur": 1,
+  "nom_Capteur": "Capteur BMP280",
+  "gpio": 22,
+  "mesures": [
+    {
+      "lib_Mesure": "Temperature",
+      "val_Mesure": 22.45,
+      "unite_Mesurandes": "°C"
+    },
+    {
+      "lib_Mesure": "Pression",
+      "val_Mesure": 1013.25,
+      "unite_Mesurandes": "hPa"
+    }
+  ]
+}
 
 
 
